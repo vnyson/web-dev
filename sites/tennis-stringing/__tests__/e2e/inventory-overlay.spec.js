@@ -19,7 +19,9 @@ test.describe('Inventory Overlay', () => {
     await expect(inventoryOverlay).not.toHaveClass(/hidden/);
   });
 
-  test('closing direct inventory returns home and browser back reopens the route', async ({ page }) => {
+  test('closing direct inventory returns home and browser back reopens the route', async ({
+    page,
+  }) => {
     await setupApiMocks(page);
     await navigateToSite(page, '/inventory');
 

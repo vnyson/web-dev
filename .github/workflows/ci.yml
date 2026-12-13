@@ -53,6 +53,8 @@ jobs:
     if: needs.detect-scope.outputs.run_ci == 'true'
     runs-on: ubuntu-latest
     name: Run CI checks
+    env:
+      YARN_ENABLE_HARDENED_MODE: 'true'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -65,8 +67,15 @@ jobs:
       - name: Enable Yarn
         run: corepack enable && corepack prepare yarn@4.5.0 --activate
 
-      - name: Install dependencies
-        run: yarn install
+      - name: Show package manager diagnostics
+        run: |
+          node --version
+          yarn --version
+          yarn config get npmRegistryServer
+          yarn config get enableHardenedMode
+
+      - name: Install dependencies (immutable, hardened)
+        run: yarn install --immutable
 
       - name: Check formatting
         run: yarn format:check

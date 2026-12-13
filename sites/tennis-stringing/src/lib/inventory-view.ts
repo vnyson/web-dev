@@ -21,14 +21,18 @@ function getStringCharacteristics(value: InventoryItem['string_characteristics']
     const parsed: unknown = JSON.parse(value);
     return Array.isArray(parsed) ? parsed.map(String) : [];
   } catch {
-    return value.split(',').map((tag) => tag.trim()).filter(Boolean);
+    return value
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter(Boolean);
   }
 }
 
 export function renderInventory(inventory: InventoryItem[]): string {
   const strings = inventory.filter((item) => item.category?.toLowerCase() === 'string');
   const other = inventory.filter(
-    (item) => item.category?.toLowerCase() !== 'string' && item.category?.toLowerCase() !== 'racket',
+    (item) =>
+      item.category?.toLowerCase() !== 'string' && item.category?.toLowerCase() !== 'racket',
   );
   let html = '';
 

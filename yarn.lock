@@ -7442,7 +7442,7 @@ __metadata:
     jsdom: "npm:^25.0.1"
     prettier: "npm:^3.4.2"
     stylelint: "npm:^16.11.0"
-    stylelint-standard: "npm:^1.1.2"
+    stylelint-config-standard: "npm:^39.0.0"
     turbo: "npm:^2.3.3"
     vitest: "npm:^2.1.8"
   languageName: unknown
@@ -8900,10 +8900,23 @@ __metadata:
   languageName: node
   linkType: hard
 
-"stylelint-standard@npm:^1.1.2":
-  version: 1.2.3
-  resolution: "stylelint-standard@npm:1.2.3"
-  checksum: 10c0/af145edb9943da09c5fd5713709d1186859de4252faa18af27f8606fb9c741ef7b08ecfab14282016d5b4872cf71adbaa0eb93b3f9f3fce87d6bf4627cab1648
+"stylelint-config-recommended@npm:^17.0.0":
+  version: 17.0.0
+  resolution: "stylelint-config-recommended@npm:17.0.0"
+  peerDependencies:
+    stylelint: ^16.23.0
+  checksum: 10c0/49e5d1c0f58197b2c5585b85fad814fed9bdec44c9870368c46a762664c5ff158c1145b6337456ae194409d692992b5b87421d62880422f71d8a3360417f5ad1
+  languageName: node
+  linkType: hard
+
+"stylelint-config-standard@npm:^39.0.0":
+  version: 39.0.1
+  resolution: "stylelint-config-standard@npm:39.0.1"
+  dependencies:
+    stylelint-config-recommended: "npm:^17.0.0"
+  peerDependencies:
+    stylelint: ^16.23.0
+  checksum: 10c0/70a9862a2cedcc2a1807bd92fc91c40877270cf8a39576b91ae056d6de51d3b68104b26f71056ff22461b4319e9ec988d009abf10ead513b2ec15569d82e865a
   languageName: node
   linkType: hard
 
