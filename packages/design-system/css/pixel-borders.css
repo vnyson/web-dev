@@ -1,7 +1,7 @@
 @font-face {
   font-family: 'Press Start 2P';
   src: url('../fonts/press-start-2p.woff2') format('woff2');
-  display: swap;
+  font-display: swap;
 }
 .pixel-borders {
   --pb-size: 1;

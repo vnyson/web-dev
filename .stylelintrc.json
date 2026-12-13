@@ -1,12 +1,27 @@
 {
-  "extends": "stylelint-standard",
+  "extends": "stylelint-config-standard",
+  "ignoreFiles": ["**/node_modules/**", "**/js/bundle.css", "**/css/bundle.css", "**/dist/**"],
   "rules": {
     "color-hex-length": "long",
     "custom-property-pattern": null,
     "selector-class-pattern": null,
     "no-descending-specificity": null,
     "property-no-vendor-prefix": null,
-    "value-no-vendor-prefix": null
-  },
-  "ignoreFiles": ["**/node_modules/**", "**/js/bundle.css", "**/dist/**"]
+    "value-no-vendor-prefix": null,
+    "at-rule-no-unknown": [true, { "ignoreAtRules": ["tailwind"] }],
+    "property-no-unknown": [true, { "ignoreProperties": ["corner-shape"] }],
+    "rule-empty-line-before": null,
+    "declaration-empty-line-before": null,
+    "comment-empty-line-before": null,
+    "custom-property-empty-line-before": null,
+    "at-rule-empty-line-before": null,
+    "color-function-notation": null,
+    "color-function-alias-notation": null,
+    "alpha-value-notation": null,
+    "media-feature-range-notation": null,
+    "import-notation": null,
+    "value-keyword-case": null,
+    "font-family-name-quotes": null,
+    "shorthand-property-no-redundant-values": null
+  }
 }

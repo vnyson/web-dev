@@ -8,6 +8,7 @@ import ProfileOverlay from '../components/ProfileOverlay.astro';
 import InventoryOverlay from '../components/InventoryOverlay.astro';
 import DemoOverlay from '../components/DemoOverlay.astro';
 import MobileNav from '../components/MobileNav.astro';
+import BrandLockup from '../components/BrandLockup.astro';
 ---
 
 <BaseLayout>
@@ -27,7 +28,7 @@ import MobileNav from '../components/MobileNav.astro';
         <div
           class="panel-pixel pixel-borders pixel-borders--2 pixel-borders--inset pixel-borders--inset-all contact-header__content"
         >
-          <h2 class="contact-header__title">rva racket services</h2>
+          <BrandLockup />
           <p class="contact-header__info">vinay soni</p>
           <p class="contact-header__info">817 798 3062</p>
           <p
@@ -102,7 +103,8 @@ import MobileNav from '../components/MobileNav.astro';
 </BaseLayout>
 
 <script>
-  import { fetchQueueStatus, fetchSiteSettings, verifyPlayer, loadPlayerByToken, updatePlayer, updateRacket, fetchInventory, fetchDemoRackets } from '../lib/api';
+  import { fetchQueueStatus, fetchSiteSettings, verifyPlayer, loadPlayerByToken, updatePlayer, updateRacket, fetchDemoRackets } from '../lib/api';
+  import { loadInventoryView } from '../lib/inventory-view';
   import { updateQueueDisplayElements } from '../lib/queue-display';
   import { getRacketImage, RACKET_INVENTORY_SLOTS } from '../lib/racket-images';
 
@@ -634,87 +636,7 @@ import MobileNav from '../components/MobileNav.astro';
     // Inventory
     async function loadInventory() {
       if (!inventoryGrid) return;
-      inventoryGrid.innerHTML = '<p>Loading inventory...</p>';
-      try {
-        const inventory = await fetchInventory();
-        
-        // Group items
-        const strings = inventory.filter(item => item.category?.toLowerCase() === 'string');
-        const other = inventory.filter(item => item.category?.toLowerCase() !== 'string' && item.category?.toLowerCase() !== 'racket');
-
-        let html = '';
-
-        if (strings.length > 0) {
-          html += `
-            <div class="inventory-category-header">Strings</div>
-            <table class="inventory-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Type</th>
-                  <th>Tags</th>
-                  <th>Price</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${strings.map(item => {
-                  const characteristics = Array.isArray(item.string_characteristics)
-                    ? item.string_characteristics
-                    : (item.string_characteristics ? JSON.parse(item.string_characteristics as string) : []);
-                  const tagsHtml = characteristics.map((tag) => `<span class="inventory-tag">${tag}</span>`).join(' ');
-                  const priceHtml = item.price ? `<span class="inventory-price">$${item.price}</span>` : '—';
-                  return `
-                    <tr>
-                      <td>${item.name}</td>
-                      <td>${item.string_type || '—'}</td>
-                      <td>${tagsHtml || '—'}</td>
-                      <td>${priceHtml}</td>
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          `;
-        }
-
-        if (other.length > 0) {
-          html += `
-            <div class="inventory-category-header inventory-category-header--secondary">Equipment & Accessories</div>
-            <table class="inventory-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Brand</th>
-                  <th>Category</th>
-                  <th>Price</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${other.map(item => {
-                  const priceHtml = item.price ? `<span class="inventory-price">$${item.price}</span>` : '—';
-                  return `
-                    <tr>
-                      <td>${item.name}</td>
-                      <td>${item.brand || '—'}</td>
-                      <td>${item.category || '—'}</td>
-                      <td>${priceHtml}</td>
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          `;
-        }
-
-        if (strings.length === 0 && other.length === 0) {
-          html = '<p>No inventory items available at this time.</p>';
-        }
-
-        inventoryGrid.innerHTML = html;
-      } catch (err) {
-        console.error('Failed to load inventory:', err);
-        inventoryGrid.innerHTML = '<p class="demo-error">Failed to load inventory.</p>';
-      }
+      await loadInventoryView(inventoryGrid);
     }
 
     if (inventoryButtons.length > 0 && inventoryOverlay) {

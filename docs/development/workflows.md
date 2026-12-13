@@ -26,8 +26,19 @@ The public site, admin, and API packages also have their own `dev` scripts. See 
 
 Run the narrowest relevant test first, then affected workspace builds and formatting. Tests can have side effects or require browser setup; inspect configuration and report skipped checks accurately.
 
+## Diagnosing dependency-install failures
+
+CI uses Yarn 4.5.0 with an immutable lockfile. CI and public-PR preview jobs explicitly enable Yarn hardened mode, which checks locked package references against the registry; do not disable it to get around a package-resolution error. To reproduce that install locally from the repository root:
+
+- PowerShell: `$env:YARN_ENABLE_HARDENED_MODE = 'true'; yarn install --immutable`
+- Bash: `YARN_ENABLE_HARDENED_MODE=true yarn install --immutable`
+
+If install fails during **Resolution**, record the exact `YN` code and package/version. Check whether that version still exists in the configured registry (`yarn config get npmRegistryServer`) before changing the lockfile. A missing registry reference can indicate a yanked or quarantined package, not just transient network trouble. For example, npm quarantined `stylelint-standard`; this repository now uses the maintained `stylelint-config-standard` package instead. Replace affected dependencies with maintained, verified packages; never disable hardened mode or blindly regenerate the lockfile. CI and public preview logs print Node, Yarn, registry, and hardened-mode settings before install to make these failures easier to reproduce.
+
+For GitHub Actions failures, open the failed job and copy the first failing step’s log (including the Yarn error code); later skipped steps are not evidence of a source build failure. If the GitHub log API is inaccessible, use the rendered step log in the Actions job page.
+
 ## CI and deployment
 
-The current [CI workflow](../../.github/workflows/ci.yml) runs `yarn format:check`, `yarn lint`, and `yarn build`; it does not run Vitest or Playwright. A lightweight scope-detection job skips those checks for pull requests that change only `sites/radio/**` and/or `db/migrations/radio/**`; mixed pull requests still run CI, but radio paths are excluded from root Prettier and lint globs. The root build runs registered Yarn/Turbo workspaces only; `sites/radio` is not a configured workspace. Deployment workflows are separate: [public Pages](../../.github/workflows/deploy-cloudflare.yml), [admin Pages](../../.github/workflows/deploy-admin.yml), [Worker](../../.github/workflows/deploy-workers.yml), plus preview and npm publishing workflows. Read the applicable workflow before documenting or triggering deployment.
+The current [CI workflow](../../.github/workflows/ci.yml) runs `yarn format:check`, `yarn lint`, and `yarn build`; it does not run Vitest or Playwright. Prettier uses automatic line-ending detection and ignores generated Astro `.astro/` output so Windows checkouts and local builds do not create false formatting failures. A lightweight scope-detection job skips checks for pull requests that change only `sites/radio/**` and/or `db/migrations/radio/**`; mixed pull requests still run CI, but radio paths are excluded from root Prettier and lint globs. The root build runs registered Yarn/Turbo workspaces only; `sites/radio` is not a configured workspace. Deployment workflows are separate: [public Pages](../../.github/workflows/deploy-cloudflare.yml), [admin Pages](../../.github/workflows/deploy-admin.yml), [Worker](../../.github/workflows/deploy-workers.yml), plus preview and npm publishing workflows. Read the applicable workflow before documenting or triggering deployment.
 
 The public Pages workflow currently uploads `sites/tennis-stringing` after building rather than the apparent Astro `dist` output directory. Do not assume the deployed artifact configuration is correct or describe the target as settled without verifying Cloudflare project settings and workflow intent. This documentation records observed configuration, not a deployment fix.

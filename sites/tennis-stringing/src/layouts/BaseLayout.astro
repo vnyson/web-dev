@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { initSplash, resetSplash } from '@vnyson/design-system/js/splash.js';
+import sakuraLogo from '../../assets/images/design/sakura-logo-high-contrast-72-72.png';
 
 export interface Props {
   title?: string;
@@ -15,7 +16,7 @@ const { title = 'Tennis Stringing & Racket Services' } = Astro.props;
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
-    <link rel="icon" type="image/png" href="/assets/images/tennis-ball-large.png" />
+    <link rel="icon" type="image/png" href={sakuraLogo.src} />
   </head>
   <body>
     <!-- Grass Background Tiles -->

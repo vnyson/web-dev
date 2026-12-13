@@ -22,8 +22,13 @@ http
   .createServer((req, res) => {
     // Strip query string to get the actual path
     const urlPath = req.url.split('?')[0];
-    let filePath = urlPath === '/' ? 'index.html' : urlPath;
-    filePath = path.join(root, decodeURIComponent(filePath));
+    const relativePath = decodeURIComponent(urlPath).replace(/^\/+/, '');
+    let filePath = path.join(root, relativePath || 'index.html');
+
+    if (!path.extname(filePath)) {
+      const directoryIndex = path.join(filePath, 'index.html');
+      if (fs.existsSync(directoryIndex)) filePath = directoryIndex;
+    }
 
     try {
       const content = fs.readFileSync(filePath);

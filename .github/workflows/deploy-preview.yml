@@ -16,6 +16,8 @@ jobs:
       deployments: write
       pull-requests: write
     name: Deploy Preview to Cloudflare Pages
+    env:
+      YARN_ENABLE_HARDENED_MODE: 'true'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -28,17 +30,23 @@ jobs:
       - name: Enable Yarn
         run: corepack enable && corepack prepare yarn@4.5.0 --activate
 
-      - name: Install dependencies
-        run: yarn install
+      - name: Show package manager diagnostics
+        run: |
+          node --version
+          yarn --version
+          yarn config get npmRegistryServer
+          yarn config get enableHardenedMode
+
+      - name: Install dependencies (immutable, hardened)
+        run: yarn install --immutable
 
       - name: Build site
         run: yarn build
 
       - name: Deploy Preview
-        uses: cloudflare/pages-action@v1
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: web-dev
-          directory: sites/tennis-stringing
+          command: pages deploy sites/tennis-stringing/dist --project-name=web-dev --branch=${{ github.head_ref }}
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}
