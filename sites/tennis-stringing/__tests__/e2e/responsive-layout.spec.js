@@ -2,6 +2,19 @@ import { test, expect } from '@playwright/test';
 import { setupApiMocks, navigateToSite } from './helpers.js';
 
 test.describe('Responsive Layout', () => {
+  test('uses the sakura logo as the site favicon', async ({ page }) => {
+    await setupApiMocks(page);
+    await navigateToSite(page);
+
+    const favicon = page.locator('link[rel="icon"]');
+    await expect(favicon).toHaveAttribute('href', /sakura-logo-high-contrast-72-72/);
+    await expect(favicon).toHaveAttribute('type', 'image/png');
+
+    const faviconResponse = await page.request.get(await favicon.getAttribute('href'));
+    expect(faviconResponse.ok()).toBe(true);
+    expect(faviconResponse.headers()['content-type']).toContain('image/png');
+  });
+
   test('shows desktop section at desktop viewport', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await setupApiMocks(page);
