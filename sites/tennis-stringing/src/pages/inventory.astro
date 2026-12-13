@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import InventoryOverlay from '../components/InventoryOverlay.astro';
+---
+
+<BaseLayout title="Inventory - Tennis Stringing & Racket Services">
+  <main class="main-container">
+    <a class="inventory-route-home" href="/">Back to home</a>
+  </main>
+  <InventoryOverlay initiallyOpen closeHref="/" />
+</BaseLayout>
+
+<script>
+  import { loadInventoryView } from '../lib/inventory-view';
+
+  const inventoryGrid = document.getElementById('inventory-grid');
+  if (inventoryGrid) loadInventoryView(inventoryGrid);
+</script>

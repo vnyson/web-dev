@@ -1,10 +1,10 @@
 # BL-0007: Add a direct public inventory route
 
-**Status:** Refining
+**Status:** In progress
 **Priority:** Untriaged
 **Owner:** Unassigned
 **Created:** 2026-10-18
-**Updated:** 2026-10-18
+**Updated:** 2026-12-13
 **Labels:** feature, public-site, inventory, navigation
 
 ## Problem and desired outcome
@@ -19,12 +19,12 @@ As a **site visitor**, I want **to visit `/inventory` directly and see the inven
 
 ## Acceptance criteria
 
-- [ ] Directly visiting `/inventory` loads the public site and opens the inventory UI automatically.
-- [ ] Refreshing `/inventory` continues to open inventory, and browser back/forward navigation behaves predictably.
-- [ ] Existing overlay buttons continue to work on the home page.
-- [ ] Zero-quantity inventory is not shown to visitors; only available items appear in the route and existing overlay.
+- [x] Directly visiting `/inventory` loads the public site and opens the existing inventory overlay automatically.
+- [x] Refreshing `/inventory` continues to open inventory; closing returns home and browser back restores the inventory route.
+- [x] Existing overlay buttons continue to work on the home page.
+- [x] Zero-quantity inventory is not shown to visitors; only available items appear in the route and existing overlay.
 - [ ] Missing/failed inventory data produces a clear empty/error state without breaking the rest of the page.
-- [ ] Browser tests cover direct route load, automatic open, and the existing home-page overlay entry point.
+- [x] Browser tests cover direct route load, automatic open, and the existing home-page overlay entry point.
 
 ## Scope
 
@@ -40,16 +40,16 @@ As a **site visitor**, I want **to visit `/inventory` directly and see the inven
 
 ## Pickup context checklist
 
-- [ ] Re-read Astro static routing/output configuration, root page navigation, overlay startup code, and current deployment artifact configuration.
-- [ ] Decide whether `/inventory` should render the overlay over the home page, use a dedicated inventory page/layout, or expose the same content as a standalone page; ensure direct links and browser history work.
-- [ ] Re-check public inventory API payload and zero-stock filtering against current data behavior.
+- [x] Re-read Astro static routing/output configuration, root page navigation, overlay startup code, and current deployment artifact configuration.
+- [x] Choose to render the existing inventory overlay on a small static route; close returns home, and browser history restores the route.
+- [x] Re-check public inventory API payload and zero-stock filtering against current data behavior.
 - [ ] Verify route output in `dist` and how the deployment host resolves the clean `/inventory` path.
-- [ ] Add browser coverage for direct load, reload, back/forward, and existing overlay controls.
+- [x] Add browser coverage for direct load, reload, back/forward, and existing overlay controls.
 
 ## Dependencies and decisions
 
 - **Dependencies:** Public inventory API and existing inventory display/overlay.
-- **Blocking decisions:** Confirm whether `/inventory` should be a dedicated standalone page or the home page with the existing overlay auto-opened. Owner: site/product maintainer.
+- **Blocking decisions:** None for the scoped implementation. `/inventory` hosts the existing overlay, not a new standalone catalog design.
 - **Assumptions to verify:** A static `/inventory/` route is compatible with the current Pages deployment configuration; current deployment workflow artifact path needs independent verification.
 
 ## Quality, risks, and verification
@@ -63,12 +63,12 @@ As a **site visitor**, I want **to visit `/inventory` directly and see the inven
 
 ## Delivery record
 
-- **Implemented:** Pending.
-- **Changed areas/decision links:** Pending.
-- **Checks run and results:** No implementation checks run; this is a proposed backlog card.
-- **Deferred/follow-up:** Pending.
+- **Implemented:** Added a static `/inventory` route that opens the existing public inventory overlay; closing returns home and browser back restores the route. Reused the inventory renderer and retained available-stock filtering.
+- **Changed areas/decision links:** Public Astro route and overlay, shared inventory renderer, public E2E coverage, and static test server routing.
+- **Checks run and results:** Public site build passed. Inventory-route E2E: 10/10 passed. Responsive-layout E2E: 6/6 passed. Local manual smoke test confirmed direct load, refresh, close, back, and home overlay entry.
+- **Deferred/follow-up:** Add browser coverage for failed inventory API data. Verify the Cloudflare Pages artifact and clean `/inventory` path; the local static server does not establish deployed-host behavior.
 - **Closed date:** Pending.
 
 ## Refinement notes
 
-- 2026-10-18: Captured from the user request. Route composition and browser-history behavior remain to be decided during refinement.
+- 2026-10-18: Captured from the user request. Route uses the existing overlay to keep inventory presentation consistent; closing navigates home and back returns to the inventory route.

@@ -46,10 +46,17 @@ test.describe('Responsive Layout', () => {
     await setupApiMocks(page);
     await navigateToSite(page);
 
-    // Use first() since there are two .contact-header__title elements (desktop + mobile)
-    const contactTitle = page.locator('.desktop-section .contact-header__title');
+    const contactTitle = page.locator('.desktop-section .brand-lockup');
     await expect(contactTitle).toBeVisible();
-    await expect(contactTitle).toContainText('rva racket services');
+    await expect(contactTitle).toHaveAttribute('aria-label', 'RVA Racket Services');
+    await expect(contactTitle.locator('.brand-lockup__text')).toHaveCSS(
+      'text-transform',
+      'uppercase',
+    );
+    const logos = contactTitle.locator('.brand-lockup__logo');
+    await expect(logos).toHaveCount(2);
+    await expect(logos.first()).toBeVisible();
+    await expect(logos.last()).toBeVisible();
 
     // Should show name and phone
     const contactInfo = page.locator('.desktop-section .contact-header__info');
@@ -76,7 +83,29 @@ test.describe('Responsive Layout', () => {
     // The mobile section has its own contact header
     const mobileContactHeader = page.locator('.mobile-section .contact-header__content');
     await expect(mobileContactHeader).toBeVisible();
-    await expect(mobileContactHeader).toContainText('rva racket services');
+    const brandLockup = mobileContactHeader.locator('.brand-lockup');
+    await expect(brandLockup).toHaveAttribute('aria-label', 'RVA Racket Services');
+    await expect(brandLockup.locator('.brand-lockup__text')).toHaveCSS(
+      'text-transform',
+      'uppercase',
+    );
+    const logos = brandLockup.locator('.brand-lockup__logo');
+    await expect(logos).toHaveCount(2);
+    await expect(logos.first()).toBeVisible();
+    await expect(logos.last()).toBeVisible();
+    await expect(brandLockup.locator('.brand-lockup__mobile-break').first()).toHaveCSS(
+      'display',
+      'block',
+    );
+    const titleText = brandLockup.locator('.brand-lockup__text');
+    await expect
+      .poll(() => titleText.evaluate((element) => element.scrollWidth <= element.clientWidth))
+      .toBe(true);
+
+    await page.setViewportSize({ width: 320, height: 667 });
+    await expect
+      .poll(() => titleText.evaluate((element) => element.scrollWidth <= element.clientWidth))
+      .toBe(true);
   });
 
   test('mobile contact section shows the public site message when enabled', async ({ page }) => {
