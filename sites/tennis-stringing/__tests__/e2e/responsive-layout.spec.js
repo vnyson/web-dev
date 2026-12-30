@@ -76,6 +76,48 @@ test.describe('Responsive Layout', () => {
     await expect(contactInfo.first()).toBeVisible();
   });
 
+  test('keeps desktop wordmark and flowers separated at intermediate widths', async ({ page }) => {
+    await setupApiMocks(page);
+    await navigateToSite(page);
+
+    const contactTitle = page.locator('.desktop-section .brand-lockup');
+    for (const width of [769, 820, 900, 1024]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(contactTitle).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+
+      const layout = await contactTitle.evaluate((title) => {
+        const text = title.querySelector('.brand-lockup__text');
+        const logos = [...title.querySelectorAll('.brand-lockup__logo')];
+        const textRange = document.createRange();
+        textRange.selectNodeContents(text);
+        const textRects = [...textRange.getClientRects()];
+        const logoRects = logos.map((logo) => logo.getBoundingClientRect());
+        const overlaps = textRects.some((textRect) =>
+          logoRects.some(
+            (logoRect) =>
+              textRect.left < logoRect.right &&
+              textRect.right > logoRect.left &&
+              textRect.top < logoRect.bottom &&
+              textRect.bottom > logoRect.top,
+          ),
+        );
+
+        return {
+          textOverflow: text.scrollWidth > text.clientWidth,
+          overlaps,
+          pageOverflow: document.documentElement.scrollWidth > window.innerWidth,
+        };
+      });
+
+      expect(layout, `layout at ${width}px`).toEqual({
+        textOverflow: false,
+        overlaps: false,
+        pageOverflow: false,
+      });
+    }
+  });
+
   test('desktop contact card shows the public site message when enabled', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await setupApiMocks(page, {
