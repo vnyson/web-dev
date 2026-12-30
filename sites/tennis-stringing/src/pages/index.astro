@@ -22,6 +22,20 @@ import BrandLockup from '../components/BrandLockup.astro';
       </div>
     </section>
 
+    <section class="desktop-section monthly-special-desktop-section" data-monthly-special-desktop hidden>
+      <article class="monthly-special-card monthly-special-card--desktop panel-pixel pixel-borders pixel-borders--2 pixel-borders--inset pixel-borders--inset-all">
+        <p class="monthly-special-eyebrow">String special</p>
+        <h2 class="monthly-special-title" data-special-title></h2>
+        <p class="monthly-special-subtitle" data-special-subtitle hidden></p>
+        <div class="monthly-special-prices">
+          <span class="monthly-special-price" data-special-price></span>
+          <span class="monthly-special-listed-price" data-special-listed-price></span>
+          <span class="monthly-special-discount" data-special-discount></span>
+        </div>
+        <p class="monthly-special-description" data-special-description hidden></p>
+      </article>
+    </section>
+
     <!-- Mobile Section (hidden on desktop) -->
     <section class="mobile-section">
       <div class="flex flex-col md:flex-row gap-xl">
@@ -38,6 +52,29 @@ import BrandLockup from '../components/BrandLockup.astro';
           ></p>
         </div>
       </div>
+    </section>
+
+    <section class="mobile-section monthly-special-mobile-section" data-monthly-special-mobile hidden>
+      <article class="monthly-special-card monthly-special-card--mobile panel-pixel pixel-borders pixel-borders--2 pixel-borders--inset pixel-borders--inset-all">
+        <div class="monthly-special-summary">
+          <div>
+            <p class="monthly-special-eyebrow">String special</p>
+            <div class="monthly-special-mobile-heading">
+              <h2 class="monthly-special-title" data-special-title></h2>
+              <p class="monthly-special-price" data-special-price></p>
+            </div>
+            <p class="monthly-special-subtitle" data-special-subtitle hidden></p>
+          </div>
+          <button
+            class="monthly-special-info panel-pixel pixel-borders pixel-borders--2 pixel-borders--inset pixel-borders--inset-all pixel-border-theme--primary button-mobile"
+            type="button"
+            aria-label="View string special details"
+            aria-haspopup="dialog"
+            aria-controls="monthly-special-dialog"
+            data-special-info
+          >i</button>
+        </div>
+      </article>
     </section>
 
     <!-- Desktop Returning Customers + Demo -->
@@ -99,6 +136,30 @@ import BrandLockup from '../components/BrandLockup.astro';
   <ProfileOverlay />
   <InventoryOverlay />
   <DemoOverlay />
+  <dialog class="monthly-special-dialog" id="monthly-special-dialog" aria-labelledby="monthly-special-dialog-title">
+    <article class="monthly-special-dialog__card panel-pixel pixel-borders pixel-borders--2 pixel-borders--inset pixel-borders--inset-all">
+      <header class="monthly-special-dialog__header">
+        <h2 id="monthly-special-dialog-title">String special</h2>
+        <button
+          class="monthly-special-dialog__close pixel-borders pixel-borders--1"
+          type="button"
+          aria-label="Close string special details"
+          data-special-close
+          autofocus
+        >
+          x
+        </button>
+      </header>
+      <h3 class="monthly-special-title" data-special-title></h3>
+      <p class="monthly-special-subtitle" data-special-subtitle hidden></p>
+      <div class="monthly-special-prices">
+        <span class="monthly-special-price" data-special-price></span>
+        <span class="monthly-special-listed-price" data-special-listed-price></span>
+        <span class="monthly-special-discount" data-special-discount></span>
+      </div>
+      <p class="monthly-special-description" data-special-description hidden></p>
+    </article>
+  </dialog>
   <MobileNav />
 </BaseLayout>
 
@@ -115,14 +176,59 @@ import BrandLockup from '../components/BrandLockup.astro';
 
   document.addEventListener('DOMContentLoaded', () => {
     fetchSiteSettings()
-      .then(({ message, showMessage }) => {
+      .then(({ message, showMessage, monthlySpecial }) => {
         document.querySelectorAll<HTMLElement>('[data-site-message]').forEach((element) => {
           const visible = showMessage && message.trim().length > 0;
           element.textContent = visible ? message : '';
           element.hidden = !visible;
         });
+        renderMonthlySpecial(monthlySpecial);
       })
       .catch(() => {});
+
+    function renderMonthlySpecial(special) {
+      const visible = Boolean(
+        special?.show &&
+          special.title?.trim() &&
+          Number(special.listedPriceCents) > Number(special.specialPriceCents),
+      );
+      document.querySelectorAll<HTMLElement>('[data-monthly-special-desktop], [data-monthly-special-mobile]').forEach((element) => {
+        element.hidden = !visible;
+      });
+      if (!visible) return;
+
+      const formatPrice = (cents) =>
+        new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
+      document.querySelectorAll<HTMLElement>('[data-special-title]').forEach((element) => {
+        element.textContent = special.title;
+      });
+      document.querySelectorAll<HTMLElement>('[data-special-subtitle]').forEach((element) => {
+        element.textContent = special.subtitle || '';
+        element.hidden = !special.subtitle?.trim();
+      });
+      document.querySelectorAll<HTMLElement>('[data-special-price]').forEach((element) => {
+        element.textContent = formatPrice(special.specialPriceCents);
+      });
+      document.querySelectorAll<HTMLElement>('[data-special-listed-price]').forEach((element) => {
+        element.textContent = `Listed ${formatPrice(special.listedPriceCents)}`;
+      });
+      document.querySelectorAll<HTMLElement>('[data-special-discount]').forEach((element) => {
+        element.textContent = `${special.percentOff}% OFF`;
+      });
+      document.querySelectorAll<HTMLElement>('[data-special-description]').forEach((element) => {
+        element.textContent = special.description || '';
+        element.hidden = !special.description?.trim();
+      });
+    }
+
+    const monthlySpecialDialog = document.getElementById('monthly-special-dialog');
+    const monthlySpecialInfo = document.querySelector('[data-special-info]');
+    const monthlySpecialClose = document.querySelector('[data-special-close]');
+    monthlySpecialInfo?.addEventListener('click', () => monthlySpecialDialog?.showModal());
+    monthlySpecialClose?.addEventListener('click', () => monthlySpecialDialog?.close());
+    monthlySpecialDialog?.addEventListener('click', (event) => {
+      if (event.target === monthlySpecialDialog) monthlySpecialDialog.close();
+    });
 
     // Queue Data Fetching
     const queueImages = document.querySelectorAll('.queue-image');

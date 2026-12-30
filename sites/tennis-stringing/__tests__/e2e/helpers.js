@@ -37,7 +37,19 @@ export async function setupApiMocks(page, options = {}) {
     playerVerifyCollision = { multiple: true },
     inventory = MOCK_INVENTORY,
     playerUpdate = { success: true },
-    siteSettings = { message: '', showMessage: false },
+    siteSettings = {
+      message: '',
+      showMessage: false,
+      monthlySpecial: {
+        title: '',
+        subtitle: '',
+        description: '',
+        listedPriceCents: 0,
+        specialPriceCents: 0,
+        show: false,
+        percentOff: 0,
+      },
+    },
   } = options;
 
   // Intercept all /api/ requests
