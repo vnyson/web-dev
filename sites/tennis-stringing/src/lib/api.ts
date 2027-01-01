@@ -11,6 +11,15 @@ export interface QueueStatus {
 export interface SiteSettings {
   message: string;
   showMessage: boolean;
+  monthlySpecial: {
+    title: string;
+    subtitle: string;
+    description: string;
+    listedPriceCents: number;
+    specialPriceCents: number;
+    show: boolean;
+    percentOff: number;
+  };
 }
 
 export interface Player {

@@ -522,13 +522,34 @@ export async function handleSiteSettings(
 ): Promise<Response> {
   if (request.method === 'GET') {
     const result = await env.DB.prepare(
-      'SELECT public_message, show_public_message FROM site_settings WHERE id = 1',
+      `SELECT public_message, show_public_message, monthly_special_title,
+              monthly_special_subtitle, monthly_special_description,
+              monthly_special_listed_price_cents,
+              monthly_special_price_cents, show_monthly_special
+       FROM site_settings WHERE id = 1`,
     ).first();
-    const settings = result || { public_message: '', show_public_message: 0 };
+    const settings = result || {};
+    const listedPriceCents = Number(settings.monthly_special_listed_price_cents) || 0;
+    const specialPriceCents = Number(settings.monthly_special_price_cents) || 0;
+    const validSpecialPrice = listedPriceCents > 0 && specialPriceCents < listedPriceCents;
     return new Response(
       JSON.stringify({
         message: settings.public_message || '',
         showMessage: settings.show_public_message === 1 || settings.show_public_message === true,
+        monthlySpecial: {
+          title: settings.monthly_special_title || '',
+          subtitle: settings.monthly_special_subtitle || '',
+          description: settings.monthly_special_description || '',
+          listedPriceCents,
+          specialPriceCents,
+          show:
+            (settings.show_monthly_special === 1 || settings.show_monthly_special === true) &&
+            Boolean(settings.monthly_special_title) &&
+            validSpecialPrice,
+          percentOff: validSpecialPrice
+            ? Math.round(((listedPriceCents - specialPriceCents) / listedPriceCents) * 100)
+            : 0,
+        },
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     );
@@ -549,6 +570,87 @@ export async function handleSiteSettings(
   } catch {
     return new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
       status: 400,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return new Response(JSON.stringify({ error: 'Invalid settings payload' }), {
+      status: 400,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
+  if (body.monthlySpecial !== undefined) {
+    const special = body.monthlySpecial;
+    if (
+      !special ||
+      typeof special.title !== 'string' ||
+      typeof special.subtitle !== 'string' ||
+      typeof special.description !== 'string' ||
+      typeof special.listedPriceCents !== 'number' ||
+      !Number.isInteger(special.listedPriceCents) ||
+      typeof special.specialPriceCents !== 'number' ||
+      !Number.isInteger(special.specialPriceCents) ||
+      typeof special.show !== 'boolean'
+    ) {
+      return new Response(JSON.stringify({ error: 'Invalid monthly special fields' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const title = special.title.trim();
+    const subtitle = special.subtitle.trim();
+    const description = special.description.trim();
+    const listedPriceCents = special.listedPriceCents;
+    const specialPriceCents = special.specialPriceCents;
+    const maxPriceCents = 10_000_000;
+    if (
+      title.length > 100 ||
+      subtitle.length > 120 ||
+      description.length > 500 ||
+      listedPriceCents < 0 ||
+      listedPriceCents > maxPriceCents ||
+      specialPriceCents < 0 ||
+      specialPriceCents > maxPriceCents ||
+      (special.show && (!title || listedPriceCents <= 0 || specialPriceCents >= listedPriceCents))
+    ) {
+      return new Response(
+        JSON.stringify({
+          error: 'Enter a title and valid prices with the special below the listed price',
+        }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      );
+    }
+
+    await env.DB.prepare(
+      `INSERT INTO site_settings (
+         id, monthly_special_title, monthly_special_subtitle, monthly_special_description,
+         monthly_special_listed_price_cents, monthly_special_price_cents,
+         show_monthly_special, updated_at
+       ) VALUES (1, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         monthly_special_title = excluded.monthly_special_title,
+         monthly_special_subtitle = excluded.monthly_special_subtitle,
+         monthly_special_description = excluded.monthly_special_description,
+         monthly_special_listed_price_cents = excluded.monthly_special_listed_price_cents,
+         monthly_special_price_cents = excluded.monthly_special_price_cents,
+         show_monthly_special = excluded.show_monthly_special,
+         updated_at = excluded.updated_at`,
+    )
+      .bind(
+        title,
+        subtitle,
+        description,
+        listedPriceCents,
+        specialPriceCents,
+        special.show ? 1 : 0,
+        new Date().toISOString(),
+      )
+      .run();
+
+    return new Response(JSON.stringify({ success: true }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }

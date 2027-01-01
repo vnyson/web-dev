@@ -149,27 +149,83 @@ import { fetchPlayers, fetchStringing, fetchInventory } from '../lib/api';
 							</form>
 						</div>
 					</div>
+
+					<div class="bg-white shadow rounded-lg mt-6">
+						<div class="px-4 py-5 sm:p-6">
+							<h3 class="text-lg leading-6 font-medium text-gray-900">String Special</h3>
+							<p class="mt-1 text-sm text-gray-500">Set the current string offer and the public site will calculate the percent discount from the listed price.</p>
+							<form id="monthly-special-form" class="mt-4 space-y-4">
+								<div>
+									<label for="monthly-special-title" class="block text-sm font-medium text-gray-700">Special title</label>
+									<input id="monthly-special-title" type="text" maxlength="100" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
+								</div>
+								<div>
+									<label for="monthly-special-subtitle" class="block text-sm font-medium text-gray-700">Set-up subtitle (optional, shown in uppercase)</label>
+									<input id="monthly-special-subtitle" type="text" maxlength="120" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
+								</div>
+								<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+									<div>
+										<label for="monthly-special-listed-price" class="block text-sm font-medium text-gray-700">Listed price (USD)</label>
+										<input id="monthly-special-listed-price" type="number" min="0" max="100000" step="0.01" inputmode="decimal" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
+									</div>
+									<div>
+										<label for="monthly-special-price" class="block text-sm font-medium text-gray-700">Special price (USD)</label>
+										<input id="monthly-special-price" type="number" min="0" max="100000" step="0.01" inputmode="decimal" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
+									</div>
+								</div>
+								<div>
+									<label for="monthly-special-description" class="block text-sm font-medium text-gray-700">Details (optional)</label>
+									<textarea id="monthly-special-description" maxlength="500" rows="3" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"></textarea>
+								</div>
+								<label class="flex items-center gap-2 text-sm text-gray-700">
+									<input id="monthly-special-visible" type="checkbox" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
+									<span>Show this special publicly</span>
+								</label>
+								<div class="flex items-center gap-3">
+									<button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700">Save Special</button>
+									<span id="monthly-special-status" class="text-sm" role="status"></span>
+								</div>
+							</form>
+						</div>
+					</div>
 				</div>
 			</main>
 		</div>
 
 		<script>
-			import { fetchPlayers, fetchStringing, fetchInventory, fetchSiteSettings, saveSiteSettings } from '../lib/api';
+			import { fetchPlayers, fetchStringing, fetchInventory, fetchSiteSettings, saveSiteSettings, saveMonthlySpecial } from '../lib/api';
 
 			const siteMessageForm = document.getElementById('site-message-form') as HTMLFormElement;
 			const siteMessageInput = document.getElementById('site-message') as HTMLTextAreaElement;
 			const siteMessageVisible = document.getElementById('site-message-visible') as HTMLInputElement;
 			const siteMessageStatus = document.getElementById('site-message-status') as HTMLSpanElement;
+			const monthlySpecialForm = document.getElementById('monthly-special-form') as HTMLFormElement;
+			const monthlySpecialTitle = document.getElementById('monthly-special-title') as HTMLInputElement;
+			const monthlySpecialSubtitle = document.getElementById('monthly-special-subtitle') as HTMLInputElement;
+			const monthlySpecialListedPrice = document.getElementById('monthly-special-listed-price') as HTMLInputElement;
+			const monthlySpecialPrice = document.getElementById('monthly-special-price') as HTMLInputElement;
+			const monthlySpecialDescription = document.getElementById('monthly-special-description') as HTMLTextAreaElement;
+			const monthlySpecialVisible = document.getElementById('monthly-special-visible') as HTMLInputElement;
+			const monthlySpecialStatus = document.getElementById('monthly-special-status') as HTMLSpanElement;
 
 			async function loadSiteSettings() {
 				try {
 					const settings = await fetchSiteSettings();
 					siteMessageInput.value = settings.message;
 					siteMessageVisible.checked = settings.showMessage;
+					const special = settings.monthlySpecial;
+					monthlySpecialTitle.value = special?.title || '';
+					monthlySpecialSubtitle.value = special?.subtitle || '';
+					monthlySpecialDescription.value = special?.description || '';
+					monthlySpecialListedPrice.value = ((special?.listedPriceCents || 0) / 100).toFixed(2);
+					monthlySpecialPrice.value = ((special?.specialPriceCents || 0) / 100).toFixed(2);
+					monthlySpecialVisible.checked = Boolean(special?.show);
 				} catch (error) {
 					console.error('Failed to load site message:', error);
 					siteMessageStatus.textContent = 'Could not load message settings.';
 					siteMessageStatus.className = 'text-sm text-red-600';
+					monthlySpecialStatus.textContent = 'Could not load special settings.';
+					monthlySpecialStatus.className = 'text-sm text-red-600';
 				}
 			}
 
@@ -186,6 +242,35 @@ import { fetchPlayers, fetchStringing, fetchInventory } from '../lib/api';
 					console.error('Failed to save site message:', error);
 					siteMessageStatus.textContent = 'Could not save message.';
 					siteMessageStatus.className = 'text-sm text-red-600';
+				}
+			});
+
+			function dollarsToCents(value: string) {
+				const normalized = value.trim();
+				if (!normalized) return 0;
+				if (!/^\d{1,6}(?:\.\d{1,2})?$/.test(normalized)) throw new Error('Enter prices with up to two decimal places.');
+				return Math.round(Number(normalized) * 100);
+			}
+
+			monthlySpecialForm.addEventListener('submit', async (event) => {
+				event.preventDefault();
+				try {
+					await saveMonthlySpecial({
+						title: monthlySpecialTitle.value.trim(),
+						subtitle: monthlySpecialSubtitle.value.trim(),
+						description: monthlySpecialDescription.value.trim(),
+						listedPriceCents: dollarsToCents(monthlySpecialListedPrice.value),
+						specialPriceCents: dollarsToCents(monthlySpecialPrice.value),
+						show: monthlySpecialVisible.checked,
+					});
+					monthlySpecialStatus.textContent = 'Special saved.';
+					monthlySpecialStatus.className = 'text-sm text-green-600';
+				} catch (error) {
+					console.error('Failed to save monthly special:', error);
+					monthlySpecialStatus.textContent = error instanceof Error
+						? error.message
+						: 'Could not save string special.';
+					monthlySpecialStatus.className = 'text-sm text-red-600';
 				}
 			});
 

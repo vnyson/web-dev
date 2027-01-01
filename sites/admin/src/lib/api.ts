@@ -66,6 +66,17 @@ export function getAuthHeaders(): HeadersInit {
 export interface SiteSettings {
   message: string;
   showMessage: boolean;
+  monthlySpecial: MonthlySpecial;
+}
+
+export interface MonthlySpecial {
+  title: string;
+  subtitle: string;
+  description: string;
+  listedPriceCents: number;
+  specialPriceCents: number;
+  show: boolean;
+  percentOff: number;
 }
 
 // Export auth helpers for use in components
@@ -79,13 +90,26 @@ export async function fetchSiteSettings(): Promise<SiteSettings> {
   return response.json();
 }
 
-export async function saveSiteSettings(settings: SiteSettings) {
+export async function saveSiteSettings(settings: Pick<SiteSettings, 'message' | 'showMessage'>) {
   const response = await fetch(`${getApiUrl()}/api/site-settings`, {
     method: 'PUT',
     headers: getAuthHeaders(),
     body: JSON.stringify(settings),
   });
   if (!response.ok) throw new Error('Failed to save site settings');
+  return response.json();
+}
+
+export async function saveMonthlySpecial(monthlySpecial: Omit<MonthlySpecial, 'percentOff'>) {
+  const response = await fetch(`${getApiUrl()}/api/site-settings`, {
+    method: 'PUT',
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ monthlySpecial }),
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    throw new Error(error?.error || `Could not save string special (HTTP ${response.status}).`);
+  }
   return response.json();
 }
 
